@@ -1,0 +1,334 @@
+# =============================================================================
+# COLLECTIONS ESCALATION POLICY
+# =============================================================================
+# Every threshold, timing, tone and guardrail the agent obeys lives in this
+# file. Nothing here requires touching code. Edit, re-run `python run.py`, and
+# the whole 18-month replay changes with it.
+#
+# Dates are whole days. Money is USD. Times are not modelled (email only).
+# -----------------------------------------------------------------------------
+
+[meta]
+policy_version = "1.0"
+# The ledger is stated as current to this date (data/README.txt). The replay
+# ends here and the risk report is calculated as of here.
+as_of_date     = "2026-08-26"
+# Replay starts here. Earlier than the first invoice is harmless.
+replay_start   = "2025-03-01"
+
+
+# =============================================================================
+# 1. WHAT WE BOTHER CHASING
+# =============================================================================
+[economics]
+# Below this, an invoice is never chased on its own. It is only ever mentioned
+# inside a consolidated statement, and it can never trigger an escalation to a
+# human being above the AP contact.
+#
+# WHY: Ardley (C-05) invoices run $245-$420 and they pay ~69 days late, every
+# time, for nine years. A reminder costs staff time and relationship capital
+# worth more than $300. Chasing them individually is how you lose the account
+# over an amount you would write off without a meeting.
+de_minimis_amount = 750.0
+
+# A customer whose ENTIRE outstanding balance is below de_minimis is never
+# emailed by the agent at all. Instead the account director is told, at most
+# this often, that a small balance is ageing and a human should decide whether
+# to collect it or write it off. Ardley is the whole reason this exists.
+de_minimis_internal_review_days = 90
+
+# Above this, the invoice is material enough to compress the timeline and to
+# put a human being's eyes on anything before it leaves the building.
+# WHY: Kesteven (C-08) invoices are $62k-$116k. Thirty days of float on
+# $116,220 is real money; the same thirty days on $8k is not worth an argument.
+high_value_amount = 50000.0
+
+# High-value invoices pull every escalation step this many days earlier.
+high_value_acceleration_days = 7
+
+# Any message concerning a total above this needs human sign-off regardless of
+# which tier it is addressed to. A wrong number in front of a CFO is expensive.
+signoff_required_above_amount = 40000.0
+
+
+# =============================================================================
+# 2. HOW WE LEARN EACH CUSTOMER'S NORMAL
+# =============================================================================
+[behaviour]
+# "Late" is relative. Cormack (C-02) has paid 48 consecutive invoices between
+# 22 and 32 days past due and has never once failed to pay. Treating day 1 as
+# an emergency for them is noise; the reminder that matters is the one timed
+# to land just before they actually pay.
+#
+# The agent computes a baseline from the customer's own recent history and
+# shifts the escalation ladder by it.
+
+# Number of most-recently-settled invoices used to compute the baseline.
+# WHY 6, not lifetime: Perrin (C-03) paid -3 to +3 days for a year, then
+# stepped to +33/+37/+51/+40/+41/+49/+44/+51 from Feb 2026 onward. Their
+# lifetime median is +1 day, which is a number that would get us robbed.
+# Woodvale (C-12) moved the other way -- +36 median, now -3 to +5 -- and a
+# lifetime average would have us chasing a customer who has fixed itself.
+baseline_window = 6
+
+# Baseline is the median of that window, clamped into this range. The cap stops
+# a chronically terrible payer from buying themselves unlimited silence.
+baseline_min_days = 0
+baseline_max_days = 30
+
+# Used before a customer has settled this many invoices (start of the ledger,
+# or a genuinely new account).
+min_history_for_baseline = 3
+default_baseline_days    = 0
+
+# Trend detection: median of the newest half of the window minus the median of
+# the previous window of the same size. Above this, the customer is
+# deteriorating and the agent stops granting them their historical latitude.
+deterioration_threshold_days = 10
+
+# When a customer is deteriorating, only this fraction of their baseline
+# latitude is granted. 0.0 = none at all.
+# WHY: the baseline exists to be fair to a customer whose habits are stable.
+# Perrin's habits are not stable, so Perrin does not get the benefit of them.
+deteriorating_baseline_multiplier = 0.0
+
+
+# =============================================================================
+# 3. THE ESCALATION LADDER
+# =============================================================================
+# Steps fire in order. `offset_days` is relative to the invoice due date;
+# negative is before it. Each step names ONE recipient role.
+#
+# Roles resolve against contacts.csv:
+#   ap_contact  controller  ceo  owner   -> customer side
+#   sales_owner collections              -> our side (internal)
+#
+# `behavioural = true`  -> add the customer's baseline lateness to the offset.
+# `auto_send = true`    -> agent may send unattended (subject to the guardrails
+#                          in section 5, which can still force a hold).
+# `min_amount`          -> step is skipped for invoices below this.
+# `requires_baseline_over` -> step only fires for customers whose recent
+#                          baseline lateness is at least this many days.
+
+[[ladder]]
+name       = "pre_due_courtesy"
+offset_days = -7
+recipient  = "ap_contact"
+behavioural = false
+auto_send  = true
+min_amount = 750.0
+# Only nudge people who are actually likely to be late. Halvorsen (C-01),
+# Northbrook (C-06) and Dunmore (C-09) pay on or before the due date every
+# time; a "your invoice is due next week" email to them is pure noise and
+# trains them to ignore us. This is the single biggest volume saving.
+requires_baseline_over = 10
+tone       = "courtesy"
+
+[[ladder]]
+name       = "due_reminder"
+offset_days = 1
+recipient  = "ap_contact"
+# Behavioural: a customer who has paid on day 24 for two years does not need a
+# reminder on day 1. Shifted, this lands as a nudge just before they pay.
+behavioural = true
+auto_send  = true
+min_amount = 750.0
+requires_baseline_over = 0
+tone       = "neutral"
+
+[[ladder]]
+name       = "first_chase"
+offset_days = 8
+recipient  = "ap_contact"
+behavioural = true
+auto_send  = true
+min_amount = 750.0
+requires_baseline_over = 0
+tone       = "neutral"
+
+[[ladder]]
+name       = "second_chase"
+offset_days = 18
+recipient  = "ap_contact"
+behavioural = true
+auto_send  = true
+min_amount = 750.0
+requires_baseline_over = 0
+tone       = "firm"
+
+[[ladder]]
+name       = "controller"
+offset_days = 30
+recipient  = "controller"
+behavioural = true
+auto_send  = true
+# Do not drag a financial controller into a $300 argument.
+min_amount = 2500.0
+requires_baseline_over = 0
+tone       = "firm"
+
+[[ladder]]
+name       = "internal_sales_alert"
+offset_days = 40
+recipient  = "sales_owner"          # INTERNAL - our own account director
+behavioural = true
+auto_send  = true                   # internal mail, no customer risk
+min_amount = 2500.0
+requires_baseline_over = 0
+tone       = "internal"
+
+[[ladder]]
+name       = "ceo"
+offset_days = 55
+recipient  = "ceo"
+behavioural = true
+auto_send  = false                  # never unattended
+min_amount = 5000.0
+requires_baseline_over = 0
+tone       = "serious"
+
+[[ladder]]
+name       = "owner"
+offset_days = 75
+recipient  = "owner"
+behavioural = true
+auto_send  = false                  # never unattended
+min_amount = 5000.0
+requires_baseline_over = 0
+tone       = "serious"
+
+[[ladder]]
+name       = "final_notice"
+offset_days = 95
+recipient  = "owner"
+behavioural = true
+auto_send  = false                  # never unattended
+min_amount = 5000.0
+requires_baseline_over = 0
+tone       = "final"
+
+
+# =============================================================================
+# 4. CONTACT CADENCE
+# =============================================================================
+[cadence]
+# Minimum days between ANY two emails to the same customer, across all their
+# invoices. Cormack has six open invoices; without this the agent sends six
+# emails in one morning and reads as a malfunctioning robot.
+min_days_between_contacts = 10
+
+# When several invoices for one customer come due for contact together, send
+# ONE email covering all of them, addressed at the highest tier triggered.
+consolidate_per_customer = true
+
+# Hard ceiling on emails per invoice, ever. The backstop against the failure
+# in reply 07: four chases on a $314 invoice from a nine-year customer.
+max_contacts_per_invoice = 6
+
+# Hard ceiling on emails to one customer in a rolling 30 days.
+max_contacts_per_customer_per_30d = 4
+
+# Weekend sends look automated and get ignored. Shift to the next weekday.
+send_on_weekends = false
+
+# Do not send in this window (inclusive, MM-DD). Finance teams are empty and
+# a dunning letter over the holidays buys nothing but resentment.
+blackout_ranges = [["12-24", "01-01"]]
+
+
+# =============================================================================
+# 5. WHAT THE AGENT MAY NOT DO ALONE
+# =============================================================================
+[guardrails]
+# Any of these conditions forces a hold for human sign-off even when the
+# ladder step is marked auto_send.
+hold_when_tier_is        = ["ceo", "owner"]
+hold_when_amount_above   = 40000.0
+# ...but only for messages that actually apply pressure. A courtesy "this is
+# due next week" note on a $116,000 invoice concedes nothing and demands
+# nothing; a final notice on the same invoice needs a person's judgement.
+# The money threshold gates pressure, not politeness -- without this, our
+# largest debtor becomes the one account the agent can do nothing for.
+amount_hold_applies_from_tone = ["firm", "internal", "serious", "final"]
+hold_on_active_dispute   = true
+hold_on_unverified_payment_claim = true
+hold_on_document_request = true    # sending a customer a document is a release
+hold_on_unknown_sender   = true
+hold_on_first_ever_contact_with_customer = false
+
+# Conditions that stop ALL automated customer contact on the account outright.
+# These are not delays. Nothing goes out until a human clears the flag.
+freeze_on_legal_referral      = true
+freeze_on_relationship_threat = true
+
+# A contact-change instruction arriving by email is never applied automatically,
+# even when the sender is a known contact on the account.
+# WHY: "send all future invoices and correspondence to <new address>" is the
+# exact shape of payment-redirection fraud. Inbound email is untrusted input.
+# The agent proposes the change; a human verifies it out of band.
+auto_apply_contact_change = false
+
+# Never email an address that has hard-bounced. Escalate to the next contact
+# on the ladder instead and raise a data-quality task.
+suppress_bounced_addresses = true
+
+
+# =============================================================================
+# 6. WHAT INBOUND REPLIES DO TO THE CLOCK
+# =============================================================================
+[replies]
+# A dated promise buys silence until that date plus this grace, then the ladder
+# resumes one step HARDER than where it paused.
+promise_grace_days = 3
+broken_promise_escalation_steps = 1
+
+# A vague "I'll look into it" with no date. Weak signal, small pause, and it
+# does NOT reset the ladder position.
+acknowledgement_pause_days = 7
+
+# Out-of-office. Not engagement. Suppress until the stated return date; if no
+# date is given, use this.
+ooo_default_pause_days = 5
+
+# Automated AP-portal acknowledgement carrying its own SLA ("reviewed within 10
+# business days"). Honour their stated SLA -- chasing inside a window we were
+# told about wastes the email and looks incompetent.
+portal_sla_business_days = 10
+portal_sla_grace_days    = 2
+
+# A billing dispute stops the dunning clock entirely. Time spent arguing is not
+# time the customer is late; the ball is in our court until we answer.
+dispute_pauses_clock = true
+
+# Same for anything we owe them: a missing invoice, a PO correction, a
+# statement of account, a document they asked us to forward.
+info_required_pauses_clock = true
+
+# A customer claiming payment we cannot find in the ledger. Do not accept and
+# do not keep chasing. Pause, ask for the remittance, put it in front of a
+# human.
+unverified_claim_pause_days = 10
+
+
+# =============================================================================
+# 7. RISK SCORING FOR CURRENTLY-OPEN INVOICES
+# =============================================================================
+[risk]
+# Band cutoffs on a 0-100 score.
+band_high   = 60
+band_medium = 30
+
+# Weights. Each contributes at most its listed value.
+w_expected_lateness   = 30   # baseline says it lands after the due date
+w_already_overdue     = 25   # it is past due right now
+w_beyond_own_norm     = 20   # past due by more than this customer's own habit
+w_deteriorating_trend = 20   # recent window worse than the prior window
+w_active_dispute      = 35
+w_legal_or_frozen     = 40
+w_unreachable         = 25   # bounced address / no working contact
+w_info_owed_by_us     = 15   # they cannot pay until we act
+w_oversized_invoice   = 10   # much larger than their usual
+w_promise_in_hand     = -20  # a dated commitment, on a non-hostile account
+
+# An invoice this many times the customer's median is "oversized".
+oversized_multiple = 1.75

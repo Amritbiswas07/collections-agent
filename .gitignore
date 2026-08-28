@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
+package-lock.json
+_preview.html
+
+# Recording script for the walkthrough video — kept locally, not published
+SCRIPT.md

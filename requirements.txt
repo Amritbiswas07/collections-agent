@@ -1,0 +1,10 @@
+# No third-party dependencies. This is deliberate.
+#
+# The exercise says it has to run on your machine, so the safest dependency
+# count is zero: nothing to install, nothing to resolve, no lockfile to drift.
+# The policy file is TOML, read with `tomllib` from the standard library.
+#
+# Requires: Python >= 3.11  (tomllib landed in 3.11)
+#
+#   python3 --version
+#   python3 run.py
