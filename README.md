@@ -7,6 +7,9 @@ sent on each date, and writes every decision to a file instead of to a mail serv
 **Nothing is sent.** There is no SMTP client in this repository and no network call
 anywhere in it.
 
+This repository holds both halves of the exercise. Part 1 is the agent, below.
+Part 2 — the concrete-defects thought exercise — is [`PART2.md`](PART2.md).
+
 ## Running it
 
 Requires **Python 3.11 or newer** (for `tomllib`). There are no third-party
@@ -65,6 +68,7 @@ demo.sh             short focused demos of specific behaviour
 NOTES.md            why the policy is shaped this way; the auto/human line
 DOCUMENTATION.md    full technical documentation — architecture, module and
                     policy reference, extension guide, known limits
+PART2.md            Part 2 — the concrete-defects thought exercise
 Collections_agent.pptx   six-slide overview deck (sources in deck/)
 agent/
   config.py         policy loading and validation
