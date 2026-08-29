@@ -112,7 +112,7 @@ docs/
   PART2.md          Part 2 — the concrete-defects thought exercise
 
 deck/
-  Collections_agent.pptx   six-slide overview deck
+  Presentation Deck.pdf    six-slide overview deck
   build_deck.js            its source
   fix_charts.py            repairs a pptxgenjs chart defect (see deck/README.md)
 
