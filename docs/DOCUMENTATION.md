@@ -26,10 +26,10 @@ simulated date it sees only what was known that morning, decides what it would s
 and writes the decision to a file. It never sends anything: there is no SMTP client in
 the repository and no outbound network call anywhere in it.
 
-**Runtime:** Python 3.11+ (for `tomllib`). Zero third-party dependencies.
-**Entry point:** `python3 run.py`
-**Scale:** 432 invoices, 12 customers, 20 inbound replies, 544 simulated days,
-~3 seconds end to end.
+- **Runtime** — Python 3.11+ (for `tomllib`). Zero third-party dependencies.
+- **Entry point** — `python3 run.py`
+- **Scale** — 432 invoices, 12 customers, 20 inbound replies, 544 simulated days;
+  about three seconds end to end.
 
 ### Three principles
 

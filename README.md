@@ -70,7 +70,10 @@ The diagram is `tools/architecture.html`, captured with headless Chrome:
 
 Both use Chrome because this machine has no pandoc, no LibreOffice, and an
 externally-managed Python that blocks `pip install`. `build_pdf.py` therefore carries a
-small Markdown converter rather than depending on one.
+small Markdown converter rather than depending on one, plus a paginator: Chrome cannot
+draw running heads or page numbers from CSS, so the script lays the flow out into fixed
+A4 pages itself and prints them at zero page margin. Long tables split across pages with
+their header repeated, rather than jumping whole and leaving a page half empty.
 
 ## The policy
 
