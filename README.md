@@ -8,7 +8,7 @@ sent on each date, and writes every decision to a file instead of to a mail serv
 anywhere in it.
 
 This repository holds both halves of the exercise. Part 1 is the agent, below.
-Part 2 — the concrete-defects thought exercise — is [`PART2.md`](PART2.md).
+Part 2 — the concrete-defects thought exercise — is [`docs/PART2.md`](docs/PART2.md).
 
 ## Running it
 
@@ -51,6 +51,27 @@ list them.
 | `ledger_exceptions.md` | Where the accounting export disagrees with the payment record. |
 | `dashboard.html` | Self-contained local dashboard. No build step, no CDN, works offline. |
 
+## Regenerating the docs
+
+The PDF and the architecture diagram are committed, so nothing needs to be built to
+read them. To rebuild after editing:
+
+```bash
+python3 tools/build_pdf.py docs/DOCUMENTATION.md
+```
+
+The diagram is `tools/architecture.html`, captured with headless Chrome:
+
+```bash
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless \
+  --force-device-scale-factor=2 --window-size=1640,805 --hide-scrollbars \
+  --screenshot=docs/architecture.png tools/architecture.html
+```
+
+Both use Chrome because this machine has no pandoc, no LibreOffice, and an
+externally-managed Python that blocks `pip install`. `build_pdf.py` therefore carries a
+small Markdown converter rather than depending on one.
+
 ## The policy
 
 Every threshold and timing lives in [`policy.toml`](policy.toml) — the escalation
@@ -65,12 +86,7 @@ run.py              single entry point
 policy.toml         escalation policy — all thresholds and timings
 tests.py            29 invariant checks, no test framework needed
 demo.sh             short focused demos of specific behaviour
-NOTES.md            why the policy is shaped this way; the auto/human line
-DOCUMENTATION.md    full technical documentation — architecture, module and
-                    policy reference, extension guide, known limits
-PART2.md            Part 2 — the concrete-defects thought exercise
-Collections_agent.pptx   six-slide overview deck (sources in deck/)
-agent/
+agent/              source
   config.py         policy loading and validation
   model.py          core records
   ledger.py         data loading; point-in-time reconstruction
@@ -80,7 +96,26 @@ agent/
   risk.py           risk scoring for open invoices
   reporting.py      the markdown and JSONL writers
   dashboard.py      the self-contained HTML dashboard
+
 data/               the supplied collections pack, vendored so this runs standalone
+out/                generated artefacts (committed, so they can be read without
+                    running anything)
+
+docs/
+  DOCUMENTATION.md  full technical documentation
+  DOCUMENTATION.pdf the same, as a PDF
+  architecture.png  the architecture diagram
+  NOTES.md          why the policy is shaped this way; the auto/human line
+  PART2.md          Part 2 — the concrete-defects thought exercise
+
+deck/
+  Collections_agent.pptx   six-slide overview deck
+  build_deck.js            its source
+  fix_charts.py            repairs a pptxgenjs chart defect (see deck/README.md)
+
+tools/
+  build_pdf.py      Markdown -> PDF via headless Chrome, no dependencies
+  architecture.html source of docs/architecture.png
 ```
 
 ## Design notes in brief
@@ -96,12 +131,13 @@ data/               the supplied collections pack, vendored so this runs standal
   sharply mid-series and another recovers, and a lifetime average is wrong for both.
 - **Reply classification is rule-based, not a model call**, so the same message always
   produces the same decision and every classification cites the phrase that triggered
-  it. The reasoning is in `NOTES.md`.
+  it. The reasoning is in `docs/NOTES.md`.
 
 Full technical detail — architecture, the daily decision loop, the behaviour model,
 every policy key, and the extension guide — is in
-[`DOCUMENTATION.md`](DOCUMENTATION.md).
+[`docs/DOCUMENTATION.md`](docs/DOCUMENTATION.md) — also available as
+[`docs/DOCUMENTATION.pdf`](docs/DOCUMENTATION.pdf).
 
-See [`NOTES.md`](NOTES.md) for the policy rationale, the boundary between what the
+See [`docs/NOTES.md`](docs/NOTES.md) for the policy rationale, the boundary between what the
 agent may do alone and what it may not, and what would have to be true before this
 touches a real customer.

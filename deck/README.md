@@ -1,12 +1,12 @@
 # Deck build
 
-`../Collections_agent.pptx` is the deliverable and is committed. These are the sources
+`Collections_agent.pptx` is the deliverable and is committed. These are the sources
 that produced it, kept so the deck can be regenerated rather than hand-edited.
 
 ```bash
 npm install pptxgenjs        # only dependency, and only for rebuilding the deck
 node build_deck.js
-python3 fix_charts.py ../Collections_agent.pptx
+python3 fix_charts.py Collections_agent.pptx
 ```
 
 `fix_charts.py` is not optional. This pptxgenjs version writes three `<c:axId>` entries

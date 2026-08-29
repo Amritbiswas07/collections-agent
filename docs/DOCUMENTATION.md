@@ -47,45 +47,7 @@ the repository and no outbound network call anywhere in it.
 
 ## 2. Architecture
 
-```
-                        ┌──────────────┐
-                        │ policy.toml  │  all thresholds, timings, guardrails
-                        └──────┬───────┘
-                               │ validated at startup (config.py)
-                               ▼
-  data/                 ┌──────────────┐
-  ├─ customers.csv ────►│              │
-  ├─ contacts.csv  ────►│   Ledger     │  point-in-time reconstruction
-  ├─ invoices.csv  ────►│  ledger.py   │  ─ state(invoice, as_of)
-  ├─ payments.csv  ────►│              │  ─ profile(customer, as_of)
-  └─ inbound_replies/──►│              │  ─ ledger_exceptions()
-                        └──────┬───────┘
-                               │
-                    ┌──────────┴──────────┐
-                    ▼                     ▼
-          ┌──────────────────┐   ┌──────────────────┐
-          │ ReplyClassifier  │   │ CollectionsAgent │
-          │   replies.py     │──►│    engine.py     │◄── templates.py
-          │                  │   │                  │    (message bodies)
-          │ 18 intents       │   │  for each day:   │
-          │ ordered rules    │   │   1 ingest       │
-          │ cites the phrase │   │   2 age promises │
-          │ that matched     │   │   3 chase        │
-          └──────────────────┘   └────────┬─────────┘
-                                          │
-                                    list[Action]
-                          (+ trackers, account state)
-                                          │
-                        ┌─────────────────┼─────────────────┐
-                        ▼                 ▼                 ▼
-                 ┌───────────┐    ┌─────────────┐   ┌──────────────┐
-                 │  risk.py  │    │ reporting.py│   │ dashboard.py │
-                 │  scoring  │    │  markdown   │   │  single-file │
-                 └─────┬─────┘    │  + jsonl    │   │  HTML        │
-                       └──────────┴──────┬──────┴───┴──────┬───────┘
-                                         ▼                 ▼
-                                       out/*.md      out/dashboard.html
-```
+![Collections agent architecture](architecture.png)
 
 ### Layering
 

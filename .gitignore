@@ -4,6 +4,10 @@ __pycache__/
 node_modules/
 package-lock.json
 _preview.html
+_check.html
+docs/_check.html
+_pdfpage*.png
+.*.build.html
 
 # Recording script for the walkthrough video — kept locally, not published
 SCRIPT.md
