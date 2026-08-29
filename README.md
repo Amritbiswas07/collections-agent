@@ -8,7 +8,7 @@ sent on each date, and writes every decision to a file instead of to a mail serv
 anywhere in it.
 
 This repository holds both halves of the exercise. Part 1 is the agent, below.
-Part 2 — the concrete-defects thought exercise — is [`docs/PART2.md`](docs/PART2.md).
+Part 2 — the concrete-defects thought exercise — is in [`part2/`](part2/).
 
 ## Running it
 
@@ -51,29 +51,16 @@ list them.
 | `ledger_exceptions.md` | Where the accounting export disagrees with the payment record. |
 | `dashboard.html` | Self-contained local dashboard. No build step, no CDN, works offline. |
 
-## Regenerating the docs
+## Regenerating the architecture diagram
 
-The PDF and the architecture diagram are committed, so nothing needs to be built to
-read them. To rebuild after editing:
-
-```bash
-python3 tools/build_pdf.py docs/DOCUMENTATION.md
-```
-
-The diagram is `tools/architecture.html`, captured with headless Chrome:
+`docs/architecture.png` is committed, so nothing needs to be built. Its source is
+`docs/architecture.html`, captured with headless Chrome:
 
 ```bash
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless \
   --force-device-scale-factor=2 --window-size=1640,805 --hide-scrollbars \
-  --screenshot=docs/architecture.png tools/architecture.html
+  --screenshot=docs/architecture.png docs/architecture.html
 ```
-
-Both use Chrome because this machine has no pandoc, no LibreOffice, and an
-externally-managed Python that blocks `pip install`. `build_pdf.py` therefore carries a
-small Markdown converter rather than depending on one, plus a paginator: Chrome cannot
-draw running heads or page numbers from CSS, so the script lays the flow out into fixed
-A4 pages itself and prints them at zero page margin. Long tables split across pages with
-their header repeated, rather than jumping whole and leaving a page half empty.
 
 ## The policy
 
@@ -89,6 +76,7 @@ run.py              single entry point
 policy.toml         escalation policy — all thresholds and timings
 tests.py            29 invariant checks, no test framework needed
 demo.sh             short focused demos of specific behaviour
+
 agent/              source
   config.py         policy loading and validation
   model.py          core records
@@ -105,20 +93,18 @@ out/                generated artefacts (committed, so they can be read without
                     running anything)
 
 docs/
-  DOCUMENTATION.md  full technical documentation
-  DOCUMENTATION.pdf the same, as a PDF
-  architecture.png  the architecture diagram
+  DOCUMENTATION.pdf full technical documentation — architecture, the daily
+                    decision loop, module and policy reference, extension
+                    guide, known limits
+  architecture.png  the architecture diagram (and .html, its source)
   NOTES.md          why the policy is shaped this way; the auto/human line
-  PART2.md          Part 2 — the concrete-defects thought exercise
+
+part2/              Part 2 — the concrete-defects thought exercise
 
 deck/
   Presentation Deck.pdf    six-slide overview deck
   build_deck.js            its source
   fix_charts.py            repairs a pptxgenjs chart defect (see deck/README.md)
-
-tools/
-  build_pdf.py      Markdown -> PDF via headless Chrome, no dependencies
-  architecture.html source of docs/architecture.png
 ```
 
 ## Design notes in brief
@@ -138,8 +124,7 @@ tools/
 
 Full technical detail — architecture, the daily decision loop, the behaviour model,
 every policy key, and the extension guide — is in
-[`docs/DOCUMENTATION.md`](docs/DOCUMENTATION.md) — also available as
-[`docs/DOCUMENTATION.pdf`](docs/DOCUMENTATION.pdf).
+[`docs/DOCUMENTATION.pdf`](docs/DOCUMENTATION.pdf) (13 pages).
 
 See [`docs/NOTES.md`](docs/NOTES.md) for the policy rationale, the boundary between what the
 agent may do alone and what it may not, and what would have to be true before this
